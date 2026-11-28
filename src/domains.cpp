@@ -11,6 +11,7 @@ namespace domains {
 		vmdiag::init();
 		kmem::init();
 		extra::init();
+		handles::init();
 		surf::init();
 	}
 
@@ -23,6 +24,7 @@ namespace domains {
 		vmdiag::regTools();
 		kmem::regTools();
 		extra::regTools();
+		handles::regTools();
 		surf::regTools();
 	}
 

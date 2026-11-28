@@ -11,6 +11,7 @@ namespace vmscan { void init(); void regTools(); }
 namespace vmdiag { void init(); void regTools(); }
 namespace kmem { void init(); void regTools(); }
 namespace extra { void init(); void regTools(); }
+namespace handles { void init(); void regTools(); }
 
 namespace surf {
 	void init();

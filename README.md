@@ -9,20 +9,26 @@
 Free RAM System : a native C++ RAM cleaner and memory inspector for Windows and Linux,<br>
 with System Informer's memory views, Mem Reduct style automation and a built-in MCP server.
 
-![Version 2.0](https://img.shields.io/badge/version-2.0-1aa6c4?style=flat-square)
+![Version 2.1](https://img.shields.io/badge/version-2.1-1aa6c4?style=flat-square)
 ![Windows | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-1c2230?style=flat-square)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-1c2230?style=flat-square&logo=cplusplus&logoColor=4cc9f0)
 ![Dear ImGui 1.92.8](https://img.shields.io/badge/Dear%20ImGui-1.92.8-1c2230?style=flat-square)
-![MCP : 38 tools](https://img.shields.io/badge/MCP-38%20tools-1c2230?style=flat-square)
+![MCP : 40 tools](https://img.shields.io/badge/MCP-40%20tools-1c2230?style=flat-square)
 [![License : MIT](https://img.shields.io/badge/license-MIT-1c2230?style=flat-square)](LICENSE)
 
-[What's new](#whats-new-in-v2) · [Features](#features) · [Screenshots](#screenshots) · [How a clean works](#how-a-clean-works) · [Quick start](#quick-start) · [MCP server](#mcp-server) · [Command line](#command-line) · [Building](#building)
+[What's new](#whats-new-in-v21) · [Features](#features) · [Screenshots](#screenshots) · [How a clean works](#how-a-clean-works) · [Quick start](#quick-start) · [MCP server](#mcp-server) · [Command line](#command-line) · [Building](#building)
 
 </div>
 
 ![FRS Memory page : commit and physical memory graphs, page lists and stat cards](docs/images/memory.png)
 
 > Because Microslop is too busy shipping another AI powered slop to bother freeing the 4 GB of RAM that Copilot, Teams, and Windows Search quietly ate while you weren't looking.
+
+## What's new in v2.1
+
+- **Handles page : dead handle cleaner (Windows).** A process or thread that ended stays in kernel memory for as long as any handle to it is open, and programs that forget to close them pile them up. The new [Handles page](#handles-page) finds them and frees them : each such handle is swapped for one to an ended FRS placeholder in the same slot, so the program keeps a valid handle and the dead object leaves memory. Built to be safe first, see [how a swap stays safe](#how-a-swap-stays-safe).
+- **Two MCP tools** : `dead_handles` (Read) and `close_dead_handles` (Danger, off by default), 40 tools in all.
+- Nothing changes for an existing setup : the Handles page only scans when you open it and never closes anything on its own. It is not part of the clean set, Auto-Clean, the timer, the hotkey, the tray or `-clean`.
 
 ## What's new in v2
 
@@ -51,8 +57,9 @@ v2 is a major update over v1.2 : FRS goes from four clean buttons to a full memo
 - **Every process, every memory column.** Private bytes, the working set split, faults, pools, page priority and a sparkline, in Flat, Tree or Group view.
 - **Look inside one process.** Its memory map, a hex editor, string search, dumps, heaps, a page fault watch and more, one window per process.
 - **Kernel and GPU memory too.** Pool tags with deltas to catch driver leaks, big pools, page files, the compression store, and GPU memory per adapter and per process.
+- **Free what dead processes hold (Windows).** Finds programs that keep ended processes and threads alive through handles they never close, and swaps those handles for a placeholder so the kernel can free them. Only when you ask, never in Windows' own programs.
 - **Lives in the tray (Windows).** Graph or percent icons, a menu with every clean, a global hotkey and a balloon after a clean. All off until you turn them on.
-- **Built for AI agents.** A local MCP server with 38 tools, so Claude Code, Cursor or VS Code can watch memory and clean on their own, with the access you give each tool.
+- **Built for AI agents.** A local MCP server with 40 tools, so Claude Code, Cursor or VS Code can watch memory and clean on their own, with the access you give each tool.
 - **Privacy tweaks.** About 60 registry tweaks across 10 categories (Windows), each with live status and a clean revert.
 - **One file, no installer.** A single static exe on Windows, settings saved on every change, portable mode with one file next to the exe.
 
@@ -157,7 +164,7 @@ FRS.exe
 
 ## Feature guide
 
-The window has a sidebar : **Dashboard**, **Memory**, **Processes** and **Live view**, then **Kernel** and **GPU**, then **Settings**, **Privacy**, **MCP** and **Credits**. Ctrl+K opens a palette that jumps to any page, setting group or memory command, and runs the clean set after asking. F5 takes a memory sample right away.
+The window has a sidebar : **Dashboard**, **Memory**, **Processes** and **Live view**, then **Kernel**, **GPU** and **Handles**, then **Settings**, **Privacy**, **MCP** and **Credits**. Ctrl+K opens a palette that jumps to any page, setting group or memory command, and runs the clean set after asking. F5 takes a memory sample right away.
 
 ### Cleaning (Dashboard)
 
@@ -250,6 +257,37 @@ One window per process, with these tabs :
 - **Processes** : per process dedicated and shared GPU memory, resident and committed
 - Shared GPU memory is system RAM and already counted in used RAM, FRS never adds it on top
 
+### Handles page
+
+A process that ended is not gone : its process object, the kernel memory that goes with it and its thread objects stay for as long as any handle to it is open. A program that starts other programs and never closes their handles keeps every one of them that way, and over days that adds up. On the test PC 2,000 such dead processes held about 210 MB of commit, 145 MB of RAM and 16 MB of non-paged pool, all of it back once their handles went.
+
+- **Scan** : runs when you open the page and on the refresh button, read only. FRS copies each process and thread handle on the system with query rights, checks whether what it points at ended, and closes its copy again
+- **Cards** : dead processes and dead threads still held, how many handles FRS may close, and how many processes it could not look into (protected, critical or system ones)
+- **Table** : one row per program holding dead handles, with its dead processes, dead threads, handles, how many it may close now, handles to its own ended threads, when the oldest one ended and its status : **Ready** or why FRS won't touch it. Click a row for its handles (value, type, what it points at, exit code, when it ended, access rights), double click opens its process window. **Own threads too** also lists programs that only hold handles to their own ended threads
+- **Close checked** : tick the Ready rows, then confirm. Each handle is swapped for one to an ended FRS placeholder, a log line says how many were swapped and how many dead processes and threads are no longer held, and the page scans again
+- **Ended at least N minutes ago** : only handles to things that ended at least that long ago are touched, 30 by default (1 to 10080, also in Settings > Handles). A program that still means to read one has had that long to do it
+
+#### How a swap stays safe
+
+Closing a handle inside another program is risky : the program still has the number, and the next handle it opens can get the same slot. If it later closes or uses its old number, it hits something else. So FRS never just closes one :
+
+1. FRS starts its own exe suspended and stops it before it runs a single instruction, one per exit code. This ended **placeholder** process and its thread are made before any handle is touched, so a failure there changes nothing
+2. For each handle FRS checks again that it points at a process or thread that ended (signaled and with an exit time, both), that it is one the scan showed you, and that it ended long enough ago
+3. It takes the handle out of the program and into FRS in one step, then compares it with what it checked. If the program changed that slot in between, the program's handle goes back where it was
+4. It puts a handle to the placeholder with the same access rights and the same inherit flag into **the same slot**. The program still holds a valid handle that reads as ended, with the same exit code. Only the process id and times differ
+5. The thread doing this stays on one processor, so the slot just freed is the one handed out next. If the placeholder still lands elsewhere, FRS closes that copy again and stops for that program
+
+FRS never touches handles in :
+
+- Windows' own programs (anything in the Windows folder) : restart them to free what they hold. Critical system processes are not even read
+- protected and critical processes, processes with strict handle checks (they stop on a bad handle) and processes with a debugger attached
+- handles a program holds to its own threads : it may still wait on them, an unjoined `std::thread` does exactly that
+- handles marked protect from close, and FRS's own placeholders
+
+Nothing about this runs on its own : it is not in the clean set and no timer, hotkey, tray item or switch reaches it. Over MCP it is the Danger tool `close_dead_handles`, off until you turn it on. Close needs Windows 10 version 1607 or later, scanning works on any Windows 10.
+
+Tested with programs built to leak : 8,000 handles in a row swapped in place, a program opening and closing handles nonstop, own thread leaks, strict handle checks, an attached debugger and forced races. Every program then read the right exit codes and closed its handles without an error. Linux has no counterpart : an ended process stays a zombie until its parent reaps it, nothing else can do that for it.
+
 ### Live view, status bar and tray
 
 - **Live view** page : System Informer's mini information window as a page. Graphs, commit charge, physical memory and GPU memory sections with the biggest processes, grouped like SI does. Double click opens the process window, right click to reduce a group's working set
@@ -281,7 +319,7 @@ One window per process, with these tabs :
 
 FRS runs on **Windows** (Win32 + DirectX 11 backend) and **Linux** (GLFW + OpenGL 3 backend). The UI, settings, logging and threaded cleaning are shared code; the windowing backend, the RAM primitives and every memory reader have a file per OS. [How a clean works](#how-a-clean-works) shows what each clean step does on each OS.
 
-**Linux status** : the Linux build is compile and link checked here, it has not been run on a real machine. The memory pages read /proc, sysfs and cgroups on Linux. Things with no Linux counterpart (privacy tweaks, CFG, GDI, .NET, locks, Flush heaps, tray icons, global hotkey, no-prompt shortcut) say so instead of showing numbers.
+**Linux status** : the Linux build is compile and link checked here, it has not been run on a real machine. The memory pages read /proc, sysfs and cgroups on Linux. Things with no Linux counterpart (privacy tweaks, CFG, GDI, .NET, locks, Flush heaps, dead handles, tray icons, global hotkey, no-prompt shortcut) say so instead of showing numbers.
 
 RAM stats come from `GlobalMemoryStatusEx` on Windows and `/proc/meminfo` (`MemAvailable`) on Linux.
 
@@ -293,7 +331,7 @@ FRS can run a small [MCP](https://modelcontextprotocol.io) server (Streamable HT
 
 ### Tools
 
-38 tools in three tiers. The MCP page lists them by the same categories. The privacy tools exist only on Windows.
+40 tools in three tiers. The MCP page lists them by the same categories. The privacy and handle tools exist only on Windows.
 
 | Category | Read | Write | Danger |
 | --- | --- | --- | --- |
@@ -304,6 +342,7 @@ FRS can run a small [MCP](https://modelcontextprotocol.io) server (Streamable HT
 | Virtual memory | `list_regions` `process_diag` | | `heap_diag` `flush_heaps` `read_memory` `write_memory` `protect_memory` `free_memory` `search_strings` `search_memory` `create_dump` |
 | Kernel | `pool_tags` `big_pools` `page_files` | | |
 | Inspect | `gpu_memory` `dotnet_memory` | | `ws_watch` |
+| Handles | `dead_handles` | | `close_dead_handles` |
 
 <details>
 <summary><b>What each tool does</b></summary>
@@ -354,6 +393,9 @@ FRS can run a small [MCP](https://modelcontextprotocol.io) server (Streamable HT
 | `ws_watch` | Danger | page faults per faulting instruction of one process. On Windows turning it on can't be undone |
 | `gpu_memory` | Read | GPU adapters plus per process dedicated and shared memory |
 | `dotnet_memory` | Read | GC heap sizes of a .NET Framework process |
+| **Handles** | | |
+| `dead_handles` | Read | programs that hold handles to ended processes and threads, per program : how many, whether FRS may touch it and why not, and optionally what each one points at |
+| `close_dead_handles` | Danger | swaps one program's handles to ended processes and threads for a placeholder in the same slot (Windows) |
 
 </details>
 
@@ -361,7 +403,7 @@ Everything the agent does shows up live in the UI : log lines are tagged `[mcp]`
 
 ### Tiers and modes
 
-- **Read** reports state. **Write** manages memory or settings, like `clean`. **Danger** reads or changes the memory of other programs, writes files, or starts threads inside them : it can crash what it touches or expose passwords and keys.
+- **Read** reports state. **Write** manages memory or settings, like `clean`. **Danger** reads or changes the memory of other programs, changes their handles, writes files, or starts threads inside them : it can crash what it touches or expose passwords and keys.
 - Each tool has a mode in the MCP page : **Off** (hidden from the agent and refused if called anyway), **Ask** or **On**. The buttons **All**, **Standard** (Read and Write on, Danger off), **Read-only** and **None** set every tool at once. **All** asks before it turns Danger tools on.
 - **Danger tools are off by default** and only go on when you turn them on in the MCP page.
 - **Danger tools are refused while LAN is on** : with *Allow LAN connections* ticked they drop out of the tool list and every call to one is refused.
@@ -383,6 +425,7 @@ Everything the agent does shows up live in the UI : log lines are tagged `[mcp]`
 - Windows 10 / 11 (64-bit)
 - Administrator privileges (UAC prompt shown on launch, none from Run at startup or the no-prompt shortcut)
 - GPU memory needs Windows 10 version 1803 or later
+- Closing dead handles needs Windows 10 version 1607 or later
 - The .NET tab and `dotnet_memory` read .NET Framework processes (CLR 2 and 4). .NET 5 and later have no such block and show N/A
 - Optional : `pooltag.txt` next to `FRS.exe` for pool tag driver names and descriptions (see [Kernel page](#kernel-page))
 - Internet connection for first-time setup (to download MinGW if needed)
@@ -479,6 +522,7 @@ FRS/
 │   ├── vmdiag*, tab_diag.cpp, tools_vmdiag.cpp             # Heaps and Diagnostics tabs
 │   ├── kmem*, page_kernel.cpp, tools_kmem.cpp              # Kernel page and Object charges tab
 │   ├── wswatch*, gpumem*, dotnetmem*, page_gpu.cpp, tab_extra.cpp, tools_extra.cpp  # WS Watch, GPU, .NET
+│   ├── handles*, page_handles.cpp, tools_handles.cpp       # Handles page : dead handle scan and the placeholder swap
 │   ├── surf*, tray_win.cpp, tray_linux.cpp                 # Live view, status bar, header graphs, tray, clean hotkey and balloon (Linux: stub)
 │   ├── main.cpp               # Windows backend: switches, single instance, Win32 window + DirectX 11 render loop
 │   └── main_linux.cpp         # Linux backend: switches, single instance, GLFW window + OpenGL 3 render loop
@@ -532,7 +576,7 @@ Files ending in `_win.cpp` and `_linux.cpp` hold the OS specific half of an area
 
 ## Project status
 
-- **Windows 11** : every page and MCP tool ran in a test build without admin rights. Every clean in testing was simulated, and the parts that need admin rights were not all run, the coverage lists mark each one.
+- **Windows 11** : every page and MCP tool ran in a test build without admin rights. The Handles page and its tools ran against test programs built to leak, see [Handles page](#handles-page). Every clean in testing was simulated, and the parts that need admin rights were not all run, the coverage lists mark each one.
 - **Windows 10** : not tested yet.
 - **Linux** : compile and link checked, not yet run on a real machine.
 - **Tray** : icons and balloons were checked in a test harness, not every path ran in a real notification area.

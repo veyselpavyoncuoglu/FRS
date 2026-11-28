@@ -480,6 +480,10 @@ namespace ui {
 				line(0.5f,0.38f,0.5f,0.62f);
 				dl->AddCircleFilled(P(0.5f,0.75f),th * 0.7f,col);
 				break;
+			case IcoHandle:
+				box(0.04f,0.3f,0.6f,0.7f,0.2f);
+				box(0.4f,0.3f,0.96f,0.7f,0.2f);
+				break;
 			case IcoNone:
 				break;
 		}

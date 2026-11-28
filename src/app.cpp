@@ -290,8 +290,8 @@ namespace {
 	char g_setFlt[64] = "";
 
 	// the Settings page order : cleaning, log, startup and window, tray, display and history, then what one page or tab uses. Groups not named here follow in their own order
-	const char* GRP_ORDER[] = {"Clean set","Log","Window","Tray and taskbar","Status bar and header","Status bar items","Graphs and numbers","Memory highlights","Memory sampling","GPU","Processes","Regions","Diagnostics","Kernel memory"};
-	const char* kAdv[] = {"GPU","Processes","Regions","Diagnostics","Kernel memory"};
+	const char* GRP_ORDER[] = {"Clean set","Log","Window","Tray and taskbar","Status bar and header","Status bar items","Graphs and numbers","Memory highlights","Memory sampling","GPU","Processes","Regions","Diagnostics","Kernel memory","Handles"};
+	const char* kAdv[] = {"GPU","Processes","Regions","Diagnostics","Kernel memory","Handles"};
 
 	// Windows declares these three in Tray and taskbar, they are about the window. The long tray group gets three cards
 	const char* kWinKeys[] = {"uiOnTop","startMin","multiInst"};

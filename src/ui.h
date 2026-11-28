@@ -19,7 +19,7 @@ namespace ui {
 
 	enum Icon {
 		IcoDash,IcoMem,IcoProc,IcoKernel,IcoGpu,IcoSettings,IcoPrivacy,IcoMcp,IcoCredits,
-		IcoSearch,IcoRefresh,IcoClean,IcoWarn,IcoChip,IcoGraph,IcoNone
+		IcoSearch,IcoRefresh,IcoClean,IcoWarn,IcoChip,IcoGraph,IcoHandle,IcoNone
 	};
 
 	void applyTheme(float dpi); // after CreateContext, again on DPI change
