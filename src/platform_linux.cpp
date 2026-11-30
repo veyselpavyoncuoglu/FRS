@@ -254,7 +254,7 @@ namespace plat {
 			if (v && *v) args.push_back(std::string(k) + "=" + v);
 		}
 		// a test build's switches, the root copy has to fake its cleans too. The plain build has none
-		for (const char* k : {"FRS_CONFIG_DIR","FRS_TEST_FAKECMD","FRS_TEST_IFEO_KEY","FRS_TEST_NOACTIVATE","FRS_TEST_PAGE","FRS_TEST_PROC","FRS_TEST_TAB","FRS_TEST_TASK"}) {
+		for (const char* k : {"FRS_CONFIG_DIR","FRS_TEST_FAKECMD","FRS_TEST_IFEO_KEY","FRS_TEST_NOACTIVATE","FRS_TEST_PAGE","FRS_TEST_PROC","FRS_TEST_TAB","FRS_TEST_TASK","FRS_TEST_UPDAPI","FRS_TEST_UPDVER","FRS_TEST_SETFLT"}) {
 			const char* v = util::testEnv(k);
 			if (v) args.push_back(std::string(k) + "=" + v);
 		}

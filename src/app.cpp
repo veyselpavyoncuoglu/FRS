@@ -7,6 +7,7 @@
 #include "cfg.h"
 #include "ui.h"
 #include "domains.h"
+#include "update.h"
 #include "imgui.h"
 #include <cstdio>
 #include <cstdlib>
@@ -290,7 +291,7 @@ namespace {
 	char g_setFlt[64] = "";
 
 	// the Settings page order : cleaning, log, startup and window, tray, display and history, then what one page or tab uses. Groups not named here follow in their own order
-	const char* GRP_ORDER[] = {"Clean set","Log","Window","Tray and taskbar","Status bar and header","Status bar items","Graphs and numbers","Memory highlights","Memory sampling","GPU","Processes","Regions","Diagnostics","Kernel memory","Handles"};
+	const char* GRP_ORDER[] = {"Clean set","Log","Window","Updates","Tray and taskbar","Status bar and header","Status bar items","Graphs and numbers","Memory highlights","Memory sampling","GPU","Processes","Regions","Diagnostics","Kernel memory","Handles"};
 	const char* kAdv[] = {"GPU","Processes","Regions","Diagnostics","Kernel memory","Handles"};
 
 	// Windows declares these three in Tray and taskbar, they are about the window. The long tray group gets three cards
@@ -361,7 +362,7 @@ namespace {
 
 	// what the last section holds : the per page cards, then any group no section names
 	std::vector<std::string> advCards() {
-		const char* placed[] = {"Clean set","Log","Window","Tray icons","Icon look","Taskbar","Status bar and header","Status bar items","Graphs and numbers","Memory highlights","Memory sampling"};
+		const char* placed[] = {"Clean set","Log","Window","Updates","Tray icons","Icon look","Taskbar","Status bar and header","Status bar items","Graphs and numbers","Memory highlights","Memory sampling"};
 		std::vector<std::string> v(std::begin(kAdv),std::end(kAdv));
 		for (auto& o : cfg::opts()) {
 			std::string c = cardOf(o);
@@ -1316,11 +1317,20 @@ void App::State::drawHeader() {
 	ImGui::SameLine(0.0f,ui::px(14.0f));
 	float elevW = ImGui::CalcTextSize(st.elev ? "[ADMIN]" : "[NOT ELEVATED]").x;
 	float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
-	float gw = ImGui::GetContentRegionAvail().x - elevW - ui::px(10.0f);
+	std::string ub = upd::btn();
+	float ubW = ub.empty() ? 0.0f : ImGui::CalcTextSize(ub.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f + ui::px(10.0f);
+	float gw = ImGui::GetContentRegionAvail().x - elevW - ubW - ui::px(10.0f);
 	if (gw > ui::px(40.0f)) {
 		ImGui::BeginChild("##hgraphs",ImVec2(gw,ImGui::GetFrameHeight()),ImGuiChildFlags_None,ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 		surf::drawHeaderGraphs();
 		ImGui::EndChild();
+	}
+	if (!ub.empty()) {
+		ImGui::SameLine(right - elevW - ubW);
+		ui::pushBtnColor(ui::c.good);
+		if (ImGui::Button(ub.c_str())) upd::open();
+		ui::popBtnColor();
+		ui::tip("A newer FRS is out : what changed, and Update now.");
 	}
 	ImGui::SameLine(right - elevW);
 	ImGui::AlignTextToFramePadding();
@@ -1489,7 +1499,8 @@ void App::State::drawSettings() {
 		hAdv |= cardHit(c);
 		nAdv += cardN(c);
 	}
-	any = hClean || hStart || hRef || hLog || hTray || hDisp || hAdv || cardHit("Window") || cardHit("Memory sampling");
+	bool hUpd = cardHit("Updates") || setHit("Updates Check now What's new Skip version");
+	any = hClean || hStart || hRef || hLog || hTray || hDisp || hAdv || hUpd || cardHit("Window") || cardHit("Memory sampling");
 
 	// Auto-Refresh first like v1.2, threshold Auto-Clean only checks on its ticks
 	if (section("Cleaning",hClean || hRef,true,8 + cardN("Clean set"))) {
@@ -1565,7 +1576,7 @@ void App::State::drawSettings() {
 		ImGui::Spacing();
 	}
 
-	if (section("Startup and window",hStart || cardHit("Window"),true,cardN("Window") + (int)plat::startupSupported() + (int)plat::noPromptSupported())) {
+	if (section("Startup and window",hStart || hUpd || cardHit("Window"),true,cardN("Window") + cardN("Updates") + (int)plat::startupSupported() + (int)plat::noPromptSupported())) {
 		if (hStart) {
 			ui::beginCard("##sst",nullptr,textCard());
 			ui::heading("Startup");
@@ -1596,6 +1607,13 @@ void App::State::drawSettings() {
 			ImGui::Spacing();
 		}
 		drawCard("Window");
+		if (hUpd) {
+			ui::beginCard("##supd","Updates",textCard());
+			if (const cfg::Opt* o = findOpt("updCheck")) drawOption(*o);
+			upd::drawSettings();
+			ui::endCard();
+			ImGui::Spacing();
+		}
 	}
 
 	if (section("Tray and taskbar",hTray,false,nTray)) for (auto c : tray) drawCard(c);
@@ -1627,6 +1645,7 @@ void App::State::drawCredits() {
 	ui::beginCard("##cfrs",nullptr,textCard());
 	ui::heading("FRS | Free RAM System");
 	ImGui::Indent(ind);
+	ImGui::TextDisabled("Version %s",upd::ver().c_str());
 	ImGui::TextDisabled("A lightweight cross-platform RAM cleaner with a native ImGui UI.");
 	ImGui::TextDisabled("Windows (Win32 + DirectX 11) and Linux (GLFW + OpenGL 3).");
 	ImGui::Unindent(ind);
@@ -1735,6 +1754,8 @@ void App::init() {
 	s->lastRefresh = util::nowMs();
 	s->regPages();
 	domains::initAll();
+	upd::init();
+	if (const char* f = util::testEnv("FRS_TEST_SETFLT")) snprintf(g_setFlt,sizeof(g_setFlt),"%s",f);
 	// after the Memory page's Clean entries, the palette lists it next to them
 	nav::addCmd("Clean : Run clean set",[] {
 		nav::go("dashboard");
@@ -1823,6 +1844,7 @@ void App::update() {
 		s->info.everyMin = evMin;
 	}
 	surf::update();
+	upd::update();
 
 	if (ImGui::GetCurrentContext() && ImGui::GetFrameCount() > 0) {
 		ImGuiIO& io = ImGui::GetIO();
@@ -1898,5 +1920,6 @@ void App::drawUI() {
 	nav::drawShell();
 	procwin::draw();
 	if (mcp::drawConsent()) s->save();
+	upd::draw();
 	ui::drawToasts();
 }

@@ -9,20 +9,27 @@
 Free RAM System : a native C++ RAM cleaner and memory inspector for Windows and Linux,<br>
 with System Informer's memory views, Mem Reduct style automation and a built-in MCP server.
 
-![Version 2.1](https://img.shields.io/badge/version-2.1-1aa6c4?style=flat-square)
+![Version 2.2](https://img.shields.io/badge/version-2.2-1aa6c4?style=flat-square)
 ![Windows | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-1c2230?style=flat-square)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-1c2230?style=flat-square&logo=cplusplus&logoColor=4cc9f0)
 ![Dear ImGui 1.92.8](https://img.shields.io/badge/Dear%20ImGui-1.92.8-1c2230?style=flat-square)
 ![MCP : 40 tools](https://img.shields.io/badge/MCP-40%20tools-1c2230?style=flat-square)
 [![License : MIT](https://img.shields.io/badge/license-MIT-1c2230?style=flat-square)](LICENSE)
 
-[What's new](#whats-new-in-v21) · [Features](#features) · [Screenshots](#screenshots) · [How a clean works](#how-a-clean-works) · [Quick start](#quick-start) · [MCP server](#mcp-server) · [Command line](#command-line) · [Building](#building)
+[What's new](#whats-new-in-v22) · [Features](#features) · [Screenshots](#screenshots) · [How a clean works](#how-a-clean-works) · [Quick start](#quick-start) · [MCP server](#mcp-server) · [Command line](#command-line) · [Building](#building)
 
 </div>
 
 ![FRS Memory page : commit and physical memory graphs, page lists and stat cards](docs/images/memory.png)
 
 > Because Microslop is too busy shipping another AI powered slop to bother freeing the 4 GB of RAM that Copilot, Teams, and Windows Search quietly ate while you weren't looking.
+
+## What's new in v2.2
+
+- **Updates.** FRS asks GitHub for the newest release at start and every 6 hours and tells you when one is out : a window with its release notes, a button in the header, a tray balloon and a blinking taskbar button. **Update now** downloads the new FRS.exe, checks its size and SHA-256 against what GitHub lists, puts it in place of the old one and restarts FRS. Nothing is downloaded before you click. See [Updates](#updates).
+- **What's new** : after an update FRS shows what changed, once.
+- **Settings > Updates** : turn the check off, check now, skip a version.
+- **Upgrading from v2.1** : v2.1 has no updater, so download v2.2 by hand once. From v2.2 on FRS updates itself.
 
 ## What's new in v2.1
 
@@ -62,6 +69,7 @@ v2 is a major update over v1.2 : FRS goes from four clean buttons to a full memo
 - **Built for AI agents.** A local MCP server with 40 tools, so Claude Code, Cursor or VS Code can watch memory and clean on their own, with the access you give each tool.
 - **Privacy tweaks.** About 60 registry tweaks across 10 categories (Windows), each with live status and a clean revert.
 - **One file, no installer.** A single static exe on Windows, settings saved on every change, portable mode with one file next to the exe.
+- **Keeps itself up to date (Windows).** Tells you when a new release is out and updates in one click when you say so, the download checked against GitHub's SHA-256. What's new shows once after each update.
 
 ## Screenshots
 
@@ -299,6 +307,19 @@ Tested with programs built to leak : 8,000 handles in a row swapped in place, a 
 - **Notification after a clean** : a tray balloon with what the clean freed and its steps, with the warning icon when a step failed. Off by default, needs a tray icon, one every 30 s at most (the rest stay in the log), sound optional
 - **Percent icon styles** : text, background, warning and critical colours (colour pickers, *automatic* keeps the old look), no background, font (Tahoma, Segoe UI, Consolas, Lucida Console or Arial), smooth digits, a frame and round corners. With *Icons follow the highlight thresholds* the digits or the graph line take the warning and critical colours, or the background does with *Thresholds color the background*
 
+### Updates
+
+- **Check** : 5 s after start and every 6 hours FRS asks GitHub for the latest release of FRS (`api.github.com`). The request carries nothing but FRS's version in the user agent. A failed check tries again after an hour and shows why on the Settings card only. Turn it off in **Settings > Updates**, then only **Check now** asks
+- **When one is out** : the update window opens once with the release notes, a log line says so, a tray balloon shows when a tray icon is on and the taskbar button blinks while FRS is in the background. **Update to vX** in the header opens the window again. **Later** closes it until the next start, **Skip this version** drops the window and the header button for that version, Settings > Updates can undo it
+- **Update now** (Windows) :
+	1. downloads that release's `FRS.exe` from FRS's GitHub release page into `FRS.exe.new` next to `FRS.exe`, kept locked so nothing else can write, rename or swap it
+	2. checks its size and SHA-256 against what GitHub lists for the file, and that it is a Windows program. A mismatch deletes it and changes nothing. A release without a SHA-256 is refused
+	3. waits for a running clean or handle swap to finish
+	4. renames the running `FRS.exe` to `FRS.exe.old`, renames the checked file to `FRS.exe` and starts it with the same switches (`-portable` stays). If a step fails the old exe goes back in place
+	5. closes like Exit in the tray. The new FRS waits for it to exit before it reads the settings, deletes `FRS.exe.old` and shows **What's new**
+- **What's new** : once after an update, OK closes it for good. **What's new** in the palette or in Settings > Updates opens it again. A fresh install doesn't show it
+- **Linux** builds FRS from source, so it only tells you a new version is out (through `curl`). Run `git pull` and `./build.sh` yourself
+
 ## Command line
 
 | Switch | Does |
@@ -310,6 +331,7 @@ Tested with programs built to leak : 8,000 handles in a row swapped in place, a 
 | `-minimized` | starts minimized |
 | `-portable` | keeps the settings next to the exe |
 | `-sysinfo Memory` | opens FRS on the Memory page |
+| `-updated` | internal : an update starts the new FRS.exe with it |
 
 `-clean` exits with **0** when every step worked and **1** when a step failed or the clean set is empty, `-help` exits with 0. Windows shows the result in a message box (warning icon when a step failed) unless `-silent` is given, Linux prints it. With the log file on, the lines go to `frs.log` too, tagged `[cli]`. All switches but `-sysinfo` also work with `/` and in any case, and `-help` also answers to `-h`, `-?` and `--help`.
 
@@ -428,6 +450,7 @@ Everything the agent does shows up live in the UI : log lines are tagged `[mcp]`
 - Closing dead handles needs Windows 10 version 1607 or later
 - The .NET tab and `dotnet_memory` read .NET Framework processes (CLR 2 and 4). .NET 5 and later have no such block and show N/A
 - Optional : `pooltag.txt` next to `FRS.exe` for pool tag driver names and descriptions (see [Kernel page](#kernel-page))
+- Optional : HTTPS to `api.github.com` and `github.com` for [updates](#updates), off in Settings > Updates
 - Internet connection for first-time setup (to download MinGW if needed)
 
 **Linux**
@@ -436,6 +459,7 @@ Everything the agent does shows up live in the UI : log lines are tagged `[mcp]`
 - Kernel 5.10 or later for Empty Working Sets (`process_madvise`)
 - Optional : `gdb` for process dumps (FRS runs its `gcore`), perf events for WS Watch (root, `CAP_PERFMON` or a lower `/proc/sys/kernel/perf_event_paranoid`), cgroup v2 for the Limits tab, a GPU driver that reports memory in DRM fdinfo for GPU memory
 - No tray icons and no global hotkey on Linux, close always exits
+- Optional : `curl` for the update check
 - Internet connection for first-time setup (to clone ImGui)
 
 ## Building
@@ -523,6 +547,7 @@ FRS/
 │   ├── kmem*, page_kernel.cpp, tools_kmem.cpp              # Kernel page and Object charges tab
 │   ├── wswatch*, gpumem*, dotnetmem*, page_gpu.cpp, tab_extra.cpp, tools_extra.cpp  # WS Watch, GPU, .NET
 │   ├── handles*, page_handles.cpp, tools_handles.cpp       # Handles page : dead handle scan and the placeholder swap
+│   ├── update*                # Update check, Update now and What's new (Linux : check only)
 │   ├── surf*, tray_win.cpp, tray_linux.cpp                 # Live view, status bar, header graphs, tray, clean hotkey and balloon (Linux: stub)
 │   ├── main.cpp               # Windows backend: switches, single instance, Win32 window + DirectX 11 render loop
 │   └── main_linux.cpp         # Linux backend: switches, single instance, GLFW window + OpenGL 3 render loop
@@ -553,7 +578,7 @@ Files ending in `_win.cpp` and `_linux.cpp` hold the OS specific half of an area
 | --- | --- |
 | Language | C++17, `std::thread` + `std::atomic` + `std::mutex` |
 | UI | [Dear ImGui](https://github.com/ocornut/imgui) 1.92.8 : Win32 + DirectX 11 on Windows, GLFW + OpenGL 3 on Linux |
-| Windows | NT calls resolved from `ntdll` at runtime, Task Scheduler API, Shell notify icons, D3DKMT and performance counters for GPU memory |
+| Windows | NT calls resolved from `ntdll` at runtime, Task Scheduler API, Shell notify icons, D3DKMT and performance counters for GPU memory, WinHTTP and BCrypt for updates |
 | Linux | /proc, sysfs, cgroups, `process_madvise`, perf events, DRM fdinfo, pkexec |
 | MCP | own HTTP server (Winsock / BSD sockets) and JSON parser, Streamable HTTP transport |
 | Build | MinGW-w64 on Windows, g++ or clang on Linux, one `Makefile` for both |
@@ -576,7 +601,7 @@ Files ending in `_win.cpp` and `_linux.cpp` hold the OS specific half of an area
 
 ## Project status
 
-- **Windows 11** : every page and MCP tool ran in a test build without admin rights. The Handles page and its tools ran against test programs built to leak, see [Handles page](#handles-page). Every clean in testing was simulated, and the parts that need admin rights were not all run, the coverage lists mark each one.
+- **Windows 11** : every page and MCP tool ran in a test build without admin rights. The Handles page and its tools ran against test programs built to leak, see [Handles page](#handles-page). Updates ran end to end in a test build against a local release server (download, SHA-256 check, swap, restart, What's new) with a bad checksum, a wrong size, a missing checksum, a locked `FRS.exe.old`, no server and a close mid download, and the check against GitHub itself. The admin FRS.exe restarting itself was not run. Every clean in testing was simulated, and the parts that need admin rights were not all run, the coverage lists mark each one.
 - **Windows 10** : not tested yet.
 - **Linux** : compile and link checked, not yet run on a real machine.
 - **Tray** : icons and balloons were checked in a test harness, not every path ran in a real notification area.

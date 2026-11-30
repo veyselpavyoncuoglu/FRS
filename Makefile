@@ -13,7 +13,7 @@ EXE ?= FRS$(TEST).exe
 FLAGS := -O2 -std=c++17 -DUNICODE -D_UNICODE -mwindows -static-libgcc -static-libstdc++ -static
 BACKENDS := imgui_impl_win32 imgui_impl_dx11
 LIBS := -ld3d11 -ldxgi -ld3dcompiler -lpsapi -luser32 -lgdi32 -lshell32 -ldwmapi -ladvapi32 -lws2_32 -lkernel32 \
-	-lole32 -loleaut32 -luuid
+	-lole32 -loleaut32 -luuid -lwinhttp -lbcrypt
 ifeq ($(MANIFEST),1)
 RES := res/app.res
 endif

@@ -1,4 +1,5 @@
 #include "mcp.h"
+#include "update.h"
 #include "http.h"
 #include "imgui.h"
 #include "platform.h"
@@ -279,7 +280,7 @@ namespace {
 		Json caps = Json::obj();
 		caps.set("tools",Json::obj().set("listChanged",false));
 		Json info = Json::obj();
-		info.set("name","frs").set("version","2.1");
+		info.set("name","frs").set("version",FRS_VER);
 		Json r = Json::obj();
 		r.set("protocolVersion",ver).set("capabilities",caps).set("serverInfo",info).set("instructions",INSTR);
 		return r;

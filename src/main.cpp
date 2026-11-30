@@ -19,6 +19,7 @@
 #include "util.h"
 #include "domains.h"
 #include "mcp.h"
+#include "update.h"
 
 #ifndef WM_DPICHANGED
 #define WM_DPICHANGED 0x02E0
@@ -213,6 +214,8 @@ int WINAPI WinMain(HINSTANCE hi,HINSTANCE,LPSTR,int) {
 	bool mini = false;
 	for (auto& a : args) if (util::lower(a) == "-minimized" || util::lower(a) == "/minimized") mini = true;
 
+	// started by an update : the FRS it replaces saves its settings and exits first
+	upd::os::waitOld(args);
 	std::string ini = plat::readSettings();
 	if (!iniInt(ini,"multiInst")) {
 		// the other one has no window while it starts, or while it closes and finishes a clean : wait up to 10 s for one or the other
@@ -306,6 +309,8 @@ int WINAPI WinMain(HINSTANCE hi,HINSTANCE,LPSTR,int) {
 	bool icon = false;
 	for (auto k : {"trayPhysHist","trayCommitHist","trayPhysText","trayCommitText","trayGpuHist","trayGpuText"}) icon |= iniInt(ini,k) != 0;
 	mini |= iniInt(ini,"startMin") != 0 || (icon && iniInt(ini,"trayStartHidden") != 0);
+	// the user just clicked Update now in the window
+	if (upd::os::updated()) mini = false;
 	// minimized wins, restoring it then goes back to maximized
 	bool na = util::testEnv("FRS_TEST_NOACTIVATE") != nullptr;
 	ShowWindow(hwnd,mini ? SW_SHOWMINNOACTIVE : max ? (na ? SW_SHOWNA : SW_SHOWMAXIMIZED) : na ? SW_SHOWNOACTIVATE : SW_SHOWDEFAULT);

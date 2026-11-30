@@ -823,6 +823,11 @@ namespace surf {
 		g_main = (HWND)h;
 	}
 
+	void quit() {
+		g_exit = true;
+		PostMessageW(g_main,WM_CLOSE,0,0);
+	}
+
 	// any thread, app.cpp calls it at the end of a clean while trayNotify is on. No tray thread, no balloon
 	void notify(const std::string& title,const std::string& text,bool warn) {
 		HWND w = g_tw;

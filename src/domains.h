@@ -25,6 +25,7 @@ namespace surf {
 	bool winMsg(void* hwnd,unsigned msg,unsigned long long wp,long long lp,long long& res);
 	void setHwnd(void* hwnd);
 	void notify(const std::string& title,const std::string& text,bool warn); // tray balloon after a clean, any thread. Nothing on Linux
+	void quit(); // closes FRS like the tray's Exit, UI thread. Windows only
 }
 
 namespace domains {
